@@ -48,7 +48,6 @@ management by just having a file with the secrets in it.
 ## TODO
 
 *  This should support OAuth
-*  Support images
 *  How does `"host"` in the credentials relate to the user's PDS?
 """
 
@@ -117,7 +116,6 @@ class Credentials:
 
 
 # TODO support mentions
-# TODO support images
 class PostBuilder:
 
   def __init__(self, creds: Credentials, langs: tuple[str, ...] = ('en-US',)):
@@ -126,6 +124,9 @@ class PostBuilder:
     self._text_segments = []
     self._text_byte_len = 0
     self._facets = []
+    self._img_blobrefs = []
+    self._img_dims = []  # (width, height) pixel tuples
+    self._img_alts = []
 
   def reset(self, langs: tuple[str, ...] | None = None):
     if langs is not None:
@@ -133,6 +134,9 @@ class PostBuilder:
     self._text_segments = []
     self._text_byte_len = 0
     self._facets = []
+    self._img_blobrefs = []
+    self._img_dims = []  # (width, height) pixel tuples
+    self._img_alts = []
 
   def add_text(self, text: str):
     self._text_segments.append(text)
@@ -191,6 +195,40 @@ class PostBuilder:
     self._text_byte_len += tag_text_len
     self._facets.append(facet)
 
+  # TODO: Support PNGs.  (And other formats?  Webp?)
+  # TODO: Aren't there image carousels now, with many more than four images?
+  def add_image(self, img: bytes, width: int, height: int, alt_text: str = ''):
+    """Add an image (as represented in its bytestring) to the post.
+    
+    This immediately uploads the given bytes to the user's PDS as a blob.
+    The blobref returned from this upload is saved in `self`, waiting for you to
+    call `post()`.
+
+    Args:
+      img: The bytes of the image. (JPEG only, for now)
+      width: Width of the image, in pixels
+      height: Height of the image, in pixels
+      alt_text: Text describing the image
+    """
+    if len(self._img_blobrefs) == 4:
+      raise ValueError('Cannot embed more than four images per post.')
+    if len(img) > 2_000_000:
+      raise ValueError(f'img is too many bytes: {len(img)}')
+    upload_header = {
+      'Authorization': 'Bearer ' + self._creds.auth_token,
+      'Content-Type': 'image/jpeg',  # TODO: support additional image types
+    }
+    upload_resp = requests.post(
+      f'{self._creds.host}/xrpc/com.atproto.repo.uploadBlob',
+      data=img,
+      headers=upload_header
+    )
+    upload_resp.raise_for_status()
+    self._img_blobrefs.append(upload_resp.json()['blob'])
+    self._img_dims.append((width, height))
+    self._img_alts.append(alt_text)
+    print(self._img_blobrefs[-1])
+
   def post(self, timestamp_iso: str | None = None):
     if timestamp_iso is None:
       dtime_now = datetime.datetime.now(datetime.timezone.utc)
@@ -205,25 +243,64 @@ class PostBuilder:
       record['langs'] = list(self._langs)
     if self._facets:
       record['facets'] = list(self._facets)
+
+    if self._img_blobrefs:
+      imgs = []
+      for img_tuple in zip(self._img_blobrefs, self._img_alts, self._img_dims):
+        ref, alt_text, (width, height) = img_tuple
+        img = {
+          'image': ref,
+          'aspectRatio': {'width': width, 'height': height},
+        }
+        img['alt'] = alt_text
+        imgs.append(img)
+      record['embed'] = {
+        '$type': 'app.bsky.embed.images',
+        'images': imgs,
+      }
+
     msg_hdrs = {'Authorization': 'Bearer ' + self._creds.auth_token}
     msg_data = {
       'collection': 'app.bsky.feed.post',
       '$type': 'app.bsky.feed.post',
       'repo': self._creds.did,
-      'record': record
+      'record': record,
     }
     msg_resp = requests.post(
       f'{self._creds.host}/xrpc/com.atproto.repo.createRecord',
       json=msg_data,
       headers=msg_hdrs
     )
-    msg_resp.raise_for_status()
+    try:
+      msg_resp.raise_for_status()
+    except requests.exceptions.HTTPError as http_err:
+      print(http_err.response.text)
+      raise
     
 
 def main():
   creds = Credentials.from_jsonfile(sys.argv[1])
   builder = PostBuilder(creds)
-  builder.add_text('your butt smells like a butt')
+  builder.add_text(
+    'ok, last time i said sometimes-no-alt-text but i meant never then, now i '
+    'do mean some times')
+  names = ['phone', 'pumpkin', 'turkey', 'peterwolf']
+  sizes = [
+    (778, 710),
+    (600, 601),
+    (329, 303),
+    (1452, 2581),
+  ]
+  alts = [
+    'a faded I VOTED sticker on the back of my phone case',
+    '',
+    'a mspaint doodle of a turkey saying GOBBLE GOBBLE',
+    '',
+  ]
+  for img_name, (w, h), alt in zip(names, sizes, alts):
+    with open(f'/tmp/imgtest/{img_name}.jpg', 'rb') as infile:
+      img_bytes = infile.read()
+    builder.add_image(img_bytes, width=w, height=h, alt_text=alt)
   builder.post()
 
 
