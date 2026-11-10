@@ -227,7 +227,6 @@ class PostBuilder:
     self._img_blobrefs.append(upload_resp.json()['blob'])
     self._img_dims.append((width, height))
     self._img_alts.append(alt_text)
-    print(self._img_blobrefs[-1])
 
   def post(self, timestamp_iso: str | None = None):
     if timestamp_iso is None:
