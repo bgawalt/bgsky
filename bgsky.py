@@ -109,6 +109,7 @@ class Credentials:
         host=config['host'],
       )
 
+  @staticmethod
   def from_dict(config: dict[str, str]) -> 'Credentials':
     for req_key in ['password', 'username']:
       if req_key not in config:
