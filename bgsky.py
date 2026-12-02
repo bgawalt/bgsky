@@ -60,6 +60,7 @@ management by just having a file with the secrets in it.
 import datetime
 import json
 import sys
+import typing
 
 import requests
 
@@ -239,7 +240,7 @@ class PostBuilder:
       dtime_now = datetime.datetime.now(datetime.timezone.utc)
       timestamp_iso = dtime_now.isoformat().replace('+00:00', 'Z')
     text_content = ''.join(self._text_segments)
-    record = {
+    record: dict[str, typing.Any] = {
       '$type': 'app.bsky.feed.post',
       'createdAt': timestamp_iso,
       'text': text_content,
@@ -279,7 +280,10 @@ class PostBuilder:
     try:
       msg_resp.raise_for_status()
     except requests.exceptions.HTTPError as http_err:
-      print(http_err.response.text)
+      print(
+        http_err.response.text if http_err.response is not None
+        else '[No response]'
+      )
       raise
     
 
