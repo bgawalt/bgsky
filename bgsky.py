@@ -24,6 +24,11 @@ if __name__ == '__main__':
   builder.post()
 ```
 
+The `add_image` method requires you to have the raw bytes of the image file,
+plus the width and height of the image in pixels.  (If you don't provide that
+metadata, your images wind up letterboxed to a square aspect ratio, and this
+library does not want that for you.)
+
 ## Building `Credentials`
 
 The credentials class is most easily managed with its `from_jsonfile`
