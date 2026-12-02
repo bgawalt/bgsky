@@ -17,3 +17,24 @@ pip3 install requests
 ```
 
 I like building over buying, but not even I want to roll my own TLS handshaker.
+
+## Features
+
+The `PostBuilder` is my primary focus, since every bot needs a way to send
+messages to the server:
+
+*  **Supported:**
+    *  JPEG embeds, up to four per post
+    *  Hyperlinks
+    *  Hashtags
+*  **Roadmap:** (near term TODO)
+    *  Other image types, esp. PNG
+    *  Mentions
+*  **Wishlist:** (medium-to-long term TODO)
+    *  Embedding OpenGraph website previews
+    *  Replies
+    *  Quote posts
+
+And then I will also need to start building functionality around browsing
+posts.  Who's replied to Post X?  Who's quoted it?  Can I get a copy of User Y's
+profile picture?  Etc.
