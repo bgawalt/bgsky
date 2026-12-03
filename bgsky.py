@@ -235,7 +235,7 @@ class PostBuilder:
     self._img_dims.append((width, height))
     self._img_alts.append(alt_text)
 
-  def post(self, timestamp_iso: str | None = None):
+  def post(self, timestamp_iso: str | None = None) -> requests.Response:
     if timestamp_iso is None:
       dtime_now = datetime.datetime.now(datetime.timezone.utc)
       timestamp_iso = dtime_now.isoformat().replace('+00:00', 'Z')
@@ -285,32 +285,17 @@ class PostBuilder:
         else '[No response]'
       )
       raise
+    return msg_resp
     
 
 def main():
   creds = Credentials.from_jsonfile(sys.argv[1])
   builder = PostBuilder(creds)
   builder.add_text(
-    'ok, last time i said sometimes-no-alt-text but i meant never then, now i '
-    'do mean some times')
-  names = ['phone', 'pumpkin', 'turkey', 'peterwolf']
-  sizes = [
-    (778, 710),
-    (600, 601),
-    (329, 303),
-    (1452, 2581),
-  ]
-  alts = [
-    'a faded I VOTED sticker on the back of my phone case',
-    '',
-    'a mspaint doodle of a turkey saying GOBBLE GOBBLE',
-    '',
-  ]
-  for img_name, (w, h), alt in zip(names, sizes, alts):
-    with open(f'/tmp/imgtest/{img_name}.jpg', 'rb') as infile:
-      img_bytes = infile.read()
-    builder.add_image(img_bytes, width=w, height=h, alt_text=alt)
-  builder.post()
+    'another message, i am just trying to peek at what response objects look like'
+  )
+  resp = builder.post()
+  print(resp.json())
 
 
 if __name__ == '__main__':
