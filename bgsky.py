@@ -62,6 +62,7 @@ management by just having a file with the secrets in it.
 """
 
 
+import dataclasses
 import datetime
 import enum
 import json
@@ -134,6 +135,22 @@ class EmbedState(enum.IntEnum):
   """What's a PostBuilder got going on its one `embed` slot?"""
   NONE = 1  # Nothing
   IMG = 2  # One or more images
+
+
+@dataclasses.dataclass
+class PostID:
+  """ID numbers for a particular bsky post."""
+  uri: str
+  cid: str
+
+  def __post_init__(self):
+    if not self.uri.startswith('at://did:'):
+      raise ValueError(f'Invalid uri: "{self.uri}"')
+    if len(self.cid) != 59:
+      raise ValueError(f'Invalid cid; bad length: "{self.cid}"')
+    if not all(ch == ch.lower() and ch.isalnum() for ch in self.cid):
+      raise ValueError(
+        f'Invalid characters in cid (valid set: [a-z0-9]): "{self.cid}"')
 
 
 # TODO support mentions
