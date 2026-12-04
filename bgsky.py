@@ -54,10 +54,16 @@ management by just having a file with the secrets in it.
 
 *  This should support OAuth
 *  How does `"host"` in the credentials relate to the user's PDS?
+*  Fetch replies
+  *  Dedicated reply/post class?
+  *  Separate DEFAULT_HOSTS for logged in v not?
+*  Quote posts
+*  Likes
 """
 
 
 import datetime
+import enum
 import json
 import sys
 import typing
@@ -122,6 +128,14 @@ class Credentials:
     )
 
 
+# TODO: Quote post
+@enum.unique()
+class EmbedState(enum.IntEnum):
+  """What's a PostBuilder got going on its one `embed` slot?"""
+  NONE = 1  # Nothing
+  IMG = 2  # One or more images
+
+
 # TODO support mentions
 class PostBuilder:
 
@@ -134,6 +148,12 @@ class PostBuilder:
     self._img_blobrefs = []
     self._img_dims = []  # (width, height) pixel tuples
     self._img_alts = []
+
+  @property
+  def embed_state(self) -> EmbedState:
+    if self._img_blobrefs:
+      return EmbedState.IMG
+    return EmbedState.NONE
 
   def add_text(self, text: str):
     self._text_segments.append(text)
@@ -207,6 +227,10 @@ class PostBuilder:
       height: Height of the image, in pixels
       alt_text: Text describing the image
     """
+    if self.embed_state not in (EmbedState.NONE, EmbedState.IMG):
+      raise RuntimeError(
+        f'Cannot add images to post with embed of {self.embed_state.name}'
+      )
     if len(self._img_blobrefs) == 4:
       raise ValueError('Cannot embed more than four images per post.')
     if len(img) > 2_000_000:
