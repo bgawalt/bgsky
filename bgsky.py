@@ -399,6 +399,7 @@ class PostBuilder:
 
 
 def get_replies(at_uri: str) -> tuple[AuthoredPost, ...]:
+  """Fetches the replies (if any) made to the post at the given URI."""
   thread_res = requests.get(
       f'https://public.api.bsky.app/xrpc/app.bsky.feed.getPostThread',
       params={"uri": at_uri, "depth": 1, "parentHeight": 0},
