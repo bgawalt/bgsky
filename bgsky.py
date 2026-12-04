@@ -286,9 +286,24 @@ class PostBuilder:
       )
       raise
     return msg_resp
-    
+
+
+def get_replies():
+  at_uri = (
+    'at://did:plc:43nhmzgiugf65gwskj3kpfj5/app.bsky.feed.post/3n3qnvuw35a2d'
+  )
+
+  thread_res = requests.get(
+      f'https://public.api.bsky.app/xrpc/app.bsky.feed.getPostThread',
+      params={"uri": at_uri, "depth": 1, "parentHeight": 0},
+  )
+  print(json.dumps(thread_res.json(), indent=3))
+  return
+
 
 def main():
+  get_replies()
+  return
   creds = Credentials.from_jsonfile(sys.argv[1])
   builder = PostBuilder(creds)
   builder.add_text(
