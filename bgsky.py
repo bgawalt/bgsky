@@ -43,7 +43,6 @@ object with the following string-valued keys:
       and that's used as the default if you don't provide one explicitly.
       (I.e., it's the module constant `bgsky.DEFAULT_HOST`.)
 
-
 This just parses the text file into a `dict[str, str]` and passes it to the
 other constructor function, `from_dict`.  And that's just doing the very simple
 direct construction that you see in `Example Usage` above.  But keeping the
@@ -57,7 +56,6 @@ management by just having a file with the secrets in it.
 *  Fetch replies
   *  Dedicated reply/post class?
   *  Separate DEFAULT_HOSTS for logged in v not?
-*  Quote posts
 *  Likes
 """
 
@@ -67,6 +65,7 @@ import datetime
 import enum
 import json
 import sys
+import time
 import typing
 
 import requests
@@ -129,15 +128,15 @@ class Credentials:
     )
 
 
-# TODO: Quote post
 @enum.unique
 class EmbedState(enum.IntEnum):
   """What's a PostBuilder got going on its one `embed` slot?"""
   NONE = 1  # Nothing
   IMG = 2  # One or more images
+  QUOTE = 3  # A quoted post
 
 
-@dataclasses.dataclass
+@dataclasses.dataclass(frozen=True)
 class PostID:
   """ID numbers for a particular bsky post."""
   uri: str
@@ -152,6 +151,12 @@ class PostID:
       raise ValueError(
         f'Invalid characters in cid (valid set: [a-z0-9]): "{self.cid}"')
 
+  def json(self) -> dict[str, str]:
+    return {
+      'uri': self.uri,
+      'cid': self.cid,
+    }
+
 
 # TODO support mentions
 class PostBuilder:
@@ -165,11 +170,14 @@ class PostBuilder:
     self._img_blobrefs = []
     self._img_dims = []  # (width, height) pixel tuples
     self._img_alts = []
+    self._quoted_post: PostID | None = None
 
   @property
   def embed_state(self) -> EmbedState:
     if self._img_blobrefs:
       return EmbedState.IMG
+    if self._quoted_post is not None:
+      return EmbedState.QUOTE
     return EmbedState.NONE
 
   def add_text(self, text: str):
@@ -266,6 +274,42 @@ class PostBuilder:
     self._img_dims.append((width, height))
     self._img_alts.append(alt_text)
 
+  def quoting(self, post_id: PostID):
+    if self.embed_state is not EmbedState.NONE:
+      raise RuntimeError(
+        'Cannot make a quote post when your embed state is '
+        + self.embed_state.name
+      )
+    self._quoted_post = post_id
+
+  def _embed(self) -> dict[str, typing.Any]:
+    if self.embed_state == EmbedState.IMG:
+      return self._img_embed()
+    if self.embed_state == EmbedState.QUOTE:
+      return self._quote_embed()
+    return {}
+
+  def _img_embed(self) -> dict[str, typing.Any]:
+    imgs = []
+    for img_tuple in zip(self._img_blobrefs, self._img_alts, self._img_dims):
+      ref, alt_text, (width, height) = img_tuple
+      img = {
+        'image': ref,
+        'aspectRatio': {'width': width, 'height': height},
+      }
+      img['alt'] = alt_text
+      imgs.append(img)
+    return {
+      '$type': 'app.bsky.embed.images',
+      'images': imgs,
+    }
+
+  def _quote_embed(self) -> dict[str, typing.Any]:
+    return {
+      '$type': 'app.bsky.embed.record',
+      'record': self._quoted_post.json()
+    }
+
   def post(self, timestamp_iso: str | None = None) -> PostID:
     if timestamp_iso is None:
       dtime_now = datetime.datetime.now(datetime.timezone.utc)
@@ -281,20 +325,9 @@ class PostBuilder:
     if self._facets:
       record['facets'] = list(self._facets)
 
-    if self._img_blobrefs:
-      imgs = []
-      for img_tuple in zip(self._img_blobrefs, self._img_alts, self._img_dims):
-        ref, alt_text, (width, height) = img_tuple
-        img = {
-          'image': ref,
-          'aspectRatio': {'width': width, 'height': height},
-        }
-        img['alt'] = alt_text
-        imgs.append(img)
-      record['embed'] = {
-        '$type': 'app.bsky.embed.images',
-        'images': imgs,
-      }
+    embed = self._embed()
+    if embed:
+      record['embed'] = embed
 
     msg_hdrs = {'Authorization': 'Bearer ' + self._creds.auth_token}
     msg_data = {
@@ -335,10 +368,17 @@ def get_replies():
 
 def main():
   creds = Credentials.from_jsonfile(sys.argv[1])
-  builder = PostBuilder(creds)
-  builder.add_text('forgot to call .json, parsing it again')
-  resp = builder.post()
-  print(resp)
+  b1 = PostBuilder(creds)
+  b1.add_text('Drunk girls know that love is an astronaut')
+  res1 = b1.post()
+  print(res1)
+
+  time.sleep(16)
+  b2 = PostBuilder(creds)
+  b2.add_text("It comes back, but it's never the same")
+  b2.quoting(res1)
+  res2 = b2.post()
+  print(res2)
 
 
 if __name__ == '__main__':
