@@ -178,15 +178,28 @@ class Author:
 
 
 @dataclasses.dataclass(frozen=True)
-class AuthoredPostID:
-  author: Author
-  post_id: PostID
+class Post:
+  id_: PostID
+  text: str
 
   @staticmethod
-  def from_json(post_json: dict[str, typing.Any]) -> 'AuthoredPostID':
-    return AuthoredPostID(
+  def from_json(post_json: dict[str, typing.Any]):
+    return Post(
+      id_=PostID.from_json(post_json),
+      text=post_json['record']['text'],
+    )
+
+
+@dataclasses.dataclass(frozen=True)
+class AuthoredPost:
+  author: Author
+  post: Post
+
+  @staticmethod
+  def from_json(post_json: dict[str, typing.Any]) -> 'AuthoredPost':
+    return AuthoredPost(
       author=Author.from_json(post_json['author']),
-      post_id=PostID.from_json(post_json)
+      post=Post.from_json(post_json),
     )
 
 
@@ -385,18 +398,22 @@ class PostBuilder:
     return PostID(uri=resp_json['uri'], cid=resp_json['cid'])
 
 
-def get_replies(uri: str):
+def get_replies(at_uri: str) -> tuple[AuthoredPost, ...]:
   thread_res = requests.get(
       f'https://public.api.bsky.app/xrpc/app.bsky.feed.getPostThread',
-      params={"uri": uri, "depth": 1, "parentHeight": 0},
+      params={"uri": at_uri, "depth": 1, "parentHeight": 0},
   )
-  for reply in thread_res.json()['thread']['replies']:
-    print(AuthoredPostID.from_json(reply['post']))
-    print('\n')
+  return tuple(
+    AuthoredPost.from_json(reply['post'])
+    for reply in thread_res.json()['thread']['replies']
+  )
 
 
 def main():
-  get_replies('at://did:plc:qyqbfjkwwohghps2bbknj4ni/app.bsky.feed.post/3n3ri3z3amk23')
+  uri = 'at://did:plc:qyqbfjkwwohghps2bbknj4ni/app.bsky.feed.post/3n3ri3z3amk23'
+  for post in get_replies(uri):
+    print(post)
+    print('\n')
 
 
 if __name__ == '__main__':
