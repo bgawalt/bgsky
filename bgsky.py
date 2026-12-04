@@ -157,6 +157,38 @@ class PostID:
       'cid': self.cid,
     }
 
+  @staticmethod
+  def from_json(post_json: dict[str, typing.Any]) -> 'PostID':
+    return PostID(uri=post_json['uri'], cid=post_json['cid'])
+
+
+@dataclasses.dataclass(frozen=True)
+class Author:
+  did: str
+  handle: str
+  display_name: str
+
+  @staticmethod
+  def from_json(author_json: dict[str, typing.Any]) -> 'Author':
+    return Author(
+      did=author_json['did'],
+      handle=author_json['handle'],
+      display_name=author_json['displayName'],
+    )
+
+
+@dataclasses.dataclass(frozen=True)
+class AuthoredPostID:
+  author: Author
+  post_id: PostID
+
+  @staticmethod
+  def from_json(post_json: dict[str, typing.Any]) -> 'AuthoredPostID':
+    return AuthoredPostID(
+      author=Author.from_json(post_json['author']),
+      post_id=PostID.from_json(post_json)
+    )
+
 
 # TODO support mentions
 class PostBuilder:
@@ -353,32 +385,18 @@ class PostBuilder:
     return PostID(uri=resp_json['uri'], cid=resp_json['cid'])
 
 
-def get_replies():
-  at_uri = (
-    'at://did:plc:43nhmzgiugf65gwskj3kpfj5/app.bsky.feed.post/3n3qnvuw35a2d'
-  )
-
+def get_replies(uri: str):
   thread_res = requests.get(
       f'https://public.api.bsky.app/xrpc/app.bsky.feed.getPostThread',
-      params={"uri": at_uri, "depth": 1, "parentHeight": 0},
+      params={"uri": uri, "depth": 1, "parentHeight": 0},
   )
-  print(json.dumps(thread_res.json(), indent=3))
-  return
+  for reply in thread_res.json()['thread']['replies']:
+    print(AuthoredPostID.from_json(reply['post']))
+    print('\n')
 
 
 def main():
-  creds = Credentials.from_jsonfile(sys.argv[1])
-  b1 = PostBuilder(creds)
-  b1.add_text('Drunk girls know that love is an astronaut')
-  res1 = b1.post()
-  print(res1)
-
-  time.sleep(16)
-  b2 = PostBuilder(creds)
-  b2.add_text("It comes back, but it's never the same")
-  b2.quoting(res1)
-  res2 = b2.post()
-  print(res2)
+  get_replies('at://did:plc:qyqbfjkwwohghps2bbknj4ni/app.bsky.feed.post/3n3ri3z3amk23')
 
 
 if __name__ == '__main__':
