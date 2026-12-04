@@ -129,7 +129,7 @@ class Credentials:
 
 
 # TODO: Quote post
-@enum.unique()
+@enum.unique
 class EmbedState(enum.IntEnum):
   """What's a PostBuilder got going on its one `embed` slot?"""
   NONE = 1  # Nothing
