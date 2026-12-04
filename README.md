@@ -28,9 +28,9 @@ messages to the server:
     *  Hyperlinks
     *  Hashtags
     *  Quote posts
+    *  Fetching a post's replies
 *  **Roadmap:** (near term TODO)
     *  Other image types, esp. PNG
-    *  Fetching a post's replies
     *  Mentions
 *  **Wishlist:** (medium-to-long term TODO)
     *  Embedding OpenGraph website previews

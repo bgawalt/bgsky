@@ -53,9 +53,7 @@ management by just having a file with the secrets in it.
 
 *  This should support OAuth
 *  How does `"host"` in the credentials relate to the user's PDS?
-*  Fetch replies
-  *  Dedicated reply/post class?
-  *  Separate DEFAULT_HOSTS for logged in v not?
+*  Separate DEFAULT_HOSTs for logged in/not? public.api.bsky.app vs bsky.social
 *  Likes
 """
 
@@ -64,8 +62,6 @@ import dataclasses
 import datetime
 import enum
 import json
-import sys
-import time
 import typing
 
 import requests
