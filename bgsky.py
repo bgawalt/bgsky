@@ -135,16 +135,6 @@ class PostBuilder:
     self._img_dims = []  # (width, height) pixel tuples
     self._img_alts = []
 
-  def reset(self, langs: tuple[str, ...] | None = None):
-    if langs is not None:
-      self._langs = langs
-    self._text_segments = []
-    self._text_byte_len = 0
-    self._facets = []
-    self._img_blobrefs = []
-    self._img_dims = []  # (width, height) pixel tuples
-    self._img_alts = []
-
   def add_text(self, text: str):
     self._text_segments.append(text)
     self._text_byte_len += len(text.encode('UTF-8'))
