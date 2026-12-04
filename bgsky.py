@@ -266,7 +266,7 @@ class PostBuilder:
     self._img_dims.append((width, height))
     self._img_alts.append(alt_text)
 
-  def post(self, timestamp_iso: str | None = None) -> requests.Response:
+  def post(self, timestamp_iso: str | None = None) -> PostID:
     if timestamp_iso is None:
       dtime_now = datetime.datetime.now(datetime.timezone.utc)
       timestamp_iso = dtime_now.isoformat().replace('+00:00', 'Z')
@@ -316,7 +316,8 @@ class PostBuilder:
         else '[No response]'
       )
       raise
-    return msg_resp
+    resp_json = msg_resp.json()
+    return PostID(uri=resp_json['uri'], cid=resp_json['cid'])
 
 
 def get_replies():
@@ -333,15 +334,11 @@ def get_replies():
 
 
 def main():
-  get_replies()
-  return
   creds = Credentials.from_jsonfile(sys.argv[1])
   builder = PostBuilder(creds)
-  builder.add_text(
-    'another message, i am just trying to peek at what response objects look like'
-  )
+  builder.add_text('forgot to call .json, parsing it again')
   resp = builder.post()
-  print(resp.json())
+  print(resp)
 
 
 if __name__ == '__main__':
