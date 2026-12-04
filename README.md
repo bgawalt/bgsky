@@ -27,13 +27,13 @@ messages to the server:
     *  JPEG embeds, up to four per post
     *  Hyperlinks
     *  Hashtags
+    *  Quote posts
 *  **Roadmap:** (near term TODO)
     *  Other image types, esp. PNG
+    *  Replies
     *  Mentions
 *  **Wishlist:** (medium-to-long term TODO)
     *  Embedding OpenGraph website previews
-    *  Replies
-    *  Quote posts
 
 And then I will also need to start building functionality around browsing
 posts.  Who's replied to Post X?  Who's quoted it?  Can I get a copy of User Y's
