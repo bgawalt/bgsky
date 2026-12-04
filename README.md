@@ -30,11 +30,8 @@ messages to the server:
     *  Quote posts
 *  **Roadmap:** (near term TODO)
     *  Other image types, esp. PNG
-    *  Replies
+    *  Fetching a post's replies
     *  Mentions
 *  **Wishlist:** (medium-to-long term TODO)
     *  Embedding OpenGraph website previews
-
-And then I will also need to start building functionality around browsing
-posts.  Who's replied to Post X?  Who's quoted it?  Can I get a copy of User Y's
-profile picture?  Etc.
+    *  Authoring a post that's replying to an existing post
