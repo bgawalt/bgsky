@@ -27,6 +27,7 @@ messages to the server:
     *  JPEG embeds, up to four per post
     *  Hyperlinks
     *  Hashtags
+    *  Reposts
     *  Quote posts
     *  Fetching a post's replies
 *  **Roadmap:** (near term TODO)
