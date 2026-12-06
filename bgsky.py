@@ -438,7 +438,6 @@ def repost(
     headers=msg_hdrs,
   )
   try:
-    print(msg_resp.json())
     msg_resp.raise_for_status()
   except requests.exceptions.HTTPError as http_err:
     print(
