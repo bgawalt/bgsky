@@ -62,6 +62,7 @@ import dataclasses
 import datetime
 import enum
 import json
+import sys
 import typing
 
 import requests
@@ -124,6 +125,11 @@ class Credentials:
     )
 
 
+def timestamp_iso_now() -> str:
+    dtime_now = datetime.datetime.now(datetime.timezone.utc)
+    return dtime_now.isoformat().replace('+00:00', 'Z')
+
+
 @enum.unique
 class EmbedState(enum.IntEnum):
   """What's a PostBuilder got going on its one `embed` slot?"""
@@ -134,7 +140,7 @@ class EmbedState(enum.IntEnum):
 
 @dataclasses.dataclass(frozen=True)
 class PostID:
-  """ID numbers for a particular bsky post."""
+  """ID numbers for a particular bsky post; a.k.a a Strong Reference."""
   uri: str
   cid: str
 
@@ -353,8 +359,7 @@ class PostBuilder:
 
   def post(self, timestamp_iso: str | None = None) -> PostID:
     if timestamp_iso is None:
-      dtime_now = datetime.datetime.now(datetime.timezone.utc)
-      timestamp_iso = dtime_now.isoformat().replace('+00:00', 'Z')
+      timestamp_iso = timestamp_iso_now()
     text_content = ''.join(self._text_segments)
     record: dict[str, typing.Any] = {
       '$type': 'app.bsky.feed.post',
@@ -406,11 +411,52 @@ def get_replies(at_uri: str) -> tuple[AuthoredPost, ...]:
   )
 
 
+def repost(
+    creds: Credentials,
+    target: PostID,
+    timestamp_iso: str | None = None
+    ) -> PostID:
+  """A straight-up retweet.  (See `PostBuilder.quoting` for quote tweets.)"""
+  if timestamp_iso is None:
+    timestamp_iso = timestamp_iso_now()
+  record = {
+    '$type': 'app.bsky.feed.repost',
+    'subject': target.json(),
+    'createdAt': timestamp_iso,
+  }
+  
+  msg_hdrs = {'Authorization': 'Bearer ' + creds.auth_token}
+  msg_data = {
+    'collection': 'app.bsky.feed.repost',
+    'repo': creds.did,
+    'record': record,
+  }
+
+  msg_resp= requests.post(
+    f'{creds.host}/xrpc/com.atproto.repo.createRecord',
+    json=msg_data,
+    headers=msg_hdrs,
+  )
+  try:
+    print(msg_resp.json())
+    msg_resp.raise_for_status()
+  except requests.exceptions.HTTPError as http_err:
+    print(
+      http_err.response.text if http_err.response is not None
+      else '[No response]'
+    )
+    raise
+  resp_json = msg_resp.json()
+  return PostID(uri=resp_json['uri'], cid=resp_json['cid'])
+
+
 def main():
-  uri = 'at://did:plc:qyqbfjkwwohghps2bbknj4ni/app.bsky.feed.post/3n3ri3z3amk23'
-  for post in get_replies(uri):
-    print(post)
-    print('\n')
+  creds = Credentials.from_jsonfile(sys.argv[1])
+  slides_post = PostID(
+    uri='at://did:plc:mvejzgalfypof3mz3f7kllnu/app.bsky.feed.post/3n3x3sf4xg62z',
+    cid='bafyreidhz4g5w6zuqeynuuwpmuncrfccira5g5o73wirdrxohflybifika',
+  )
+  print(repost(creds, slides_post))
 
 
 if __name__ == '__main__':
