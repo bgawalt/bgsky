@@ -24,7 +24,7 @@ The `PostBuilder` is my primary focus, since every bot needs a way to send
 messages to the server:
 
 *  **Supported:**
-    *  via `PostBuilder` methods:
+    *  Building posts with `PostBuilder` lets you include:
         *  JPEG embeds, up to four per post
         *  Hyperlinks
         *  Hashtags
@@ -32,10 +32,10 @@ messages to the server:
     *  As module functions:
         *  Making reposts
         *  Fetching a post's replies
+        *  Likes
 *  **Roadmap:** (near term TODO)
-    *  Other image types, esp. PNG
-    *  Likes
-    *  Mentions
+    *  Embed other image types, esp. PNG
+    *  Mentions for `PostBuilder`
 *  **Wishlist:** (medium-to-long term TODO)
     *  Embedding OpenGraph website previews
     *  Authoring a post that's replying to an existing post

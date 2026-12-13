@@ -138,6 +138,8 @@ class EmbedState(enum.IntEnum):
   QUOTE = 3  # A quoted post
 
 
+# TODO: Rename as "StrongRef", since that better captures how it can point to
+# posts, but also action-type records like Likes and Reposts
 @dataclasses.dataclass(frozen=True)
 class PostID:
   """ID numbers for a particular bsky post; a.k.a a Strong Reference."""
@@ -449,13 +451,47 @@ def repost(
   return PostID(uri=resp_json['uri'], cid=resp_json['cid'])
 
 
+def like(creds: Credentials, target: PostID, timestamp_iso: str | None = None):
+  """Have the given account like the given post."""
+  if timestamp_iso is None:
+    timestamp_iso = timestamp_iso_now()
+  record = {
+    '$type': 'app.bsky.feed.like',
+    'subject': target.json(),
+    'createdAt': timestamp_iso,
+  }
+  
+  msg_hdrs = {'Authorization': 'Bearer ' + creds.auth_token}
+  msg_data = {
+    'collection': 'app.bsky.feed.like',
+    'repo': creds.did,
+    'record': record,
+  }
+
+  msg_resp= requests.post(
+    f'{creds.host}/xrpc/com.atproto.repo.createRecord',
+    json=msg_data,
+    headers=msg_hdrs,
+  )
+  try:
+    msg_resp.raise_for_status()
+  except requests.exceptions.HTTPError as http_err:
+    print(
+      http_err.response.text if http_err.response is not None
+      else '[No response]'
+    )
+    raise
+  resp_json = msg_resp.json()
+  return PostID(uri=resp_json['uri'], cid=resp_json['cid'])
+
+
 def main():
   creds = Credentials.from_jsonfile(sys.argv[1])
   slides_post = PostID(
-    uri='at://did:plc:mvejzgalfypof3mz3f7kllnu/app.bsky.feed.post/3n3x3sf4xg62z',
-    cid='bafyreidhz4g5w6zuqeynuuwpmuncrfccira5g5o73wirdrxohflybifika',
+    uri='at://did:plc:mvejzgalfypof3mz3f7kllnu/app.bsky.feed.post/3n4i32upxxz2w',
+    cid='bafyreif7xsrboq7yjm7a2dhp57psogaptgz5wzwqllgi52khmv4yy3la3a',
   )
-  print(repost(creds, slides_post))
+  print(like(creds, slides_post))
 
 
 if __name__ == '__main__':
