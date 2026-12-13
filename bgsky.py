@@ -207,6 +207,35 @@ class AuthoredPost:
     )
 
 
+def _create_record(
+    creds: Credentials,
+    collection: str,
+    record: dict[str, typing.Any]
+    ) -> PostID:
+  hdrs = {'Authorization': 'Bearer ' + creds.auth_token}
+  data = {
+    'collection': collection,
+    'repo': creds.did,
+    'record': record,
+  }
+
+  resp= requests.post(
+    f'{creds.host}/xrpc/com.atproto.repo.createRecord',
+    json=data,
+    headers=hdrs,
+  )
+  try:
+    resp.raise_for_status()
+  except requests.exceptions.HTTPError as http_err:
+    print(
+      http_err.response.text if http_err.response is not None
+      else '[No response]'
+    )
+    raise
+  resp_json = resp.json()
+  return PostID(uri=resp_json['uri'], cid=resp_json['cid'])
+
+
 # TODO support mentions
 class PostBuilder:
 
@@ -376,29 +405,7 @@ class PostBuilder:
     embed = self._embed()
     if embed:
       record['embed'] = embed
-
-    msg_hdrs = {'Authorization': 'Bearer ' + self._creds.auth_token}
-    msg_data = {
-      'collection': 'app.bsky.feed.post',
-      '$type': 'app.bsky.feed.post',
-      'repo': self._creds.did,
-      'record': record,
-    }
-    msg_resp = requests.post(
-      f'{self._creds.host}/xrpc/com.atproto.repo.createRecord',
-      json=msg_data,
-      headers=msg_hdrs
-    )
-    try:
-      msg_resp.raise_for_status()
-    except requests.exceptions.HTTPError as http_err:
-      print(
-        http_err.response.text if http_err.response is not None
-        else '[No response]'
-      )
-      raise
-    resp_json = msg_resp.json()
-    return PostID(uri=resp_json['uri'], cid=resp_json['cid'])
+    return _create_record(self._creds, 'app.bsky.feed.post', record)
 
 
 def get_replies(at_uri: str) -> tuple[AuthoredPost, ...]:
@@ -426,32 +433,14 @@ def repost(
     'subject': target.json(),
     'createdAt': timestamp_iso,
   }
-  
-  msg_hdrs = {'Authorization': 'Bearer ' + creds.auth_token}
-  msg_data = {
-    'collection': 'app.bsky.feed.repost',
-    'repo': creds.did,
-    'record': record,
-  }
-
-  msg_resp= requests.post(
-    f'{creds.host}/xrpc/com.atproto.repo.createRecord',
-    json=msg_data,
-    headers=msg_hdrs,
-  )
-  try:
-    msg_resp.raise_for_status()
-  except requests.exceptions.HTTPError as http_err:
-    print(
-      http_err.response.text if http_err.response is not None
-      else '[No response]'
-    )
-    raise
-  resp_json = msg_resp.json()
-  return PostID(uri=resp_json['uri'], cid=resp_json['cid'])
+  return _create_record(creds, 'app.bsky.feed.repost', record)
 
 
-def like(creds: Credentials, target: PostID, timestamp_iso: str | None = None):
+def like(
+    creds: Credentials,
+    target: PostID,
+    timestamp_iso: str | None = None
+    ) -> PostID:
   """Have the given account like the given post."""
   if timestamp_iso is None:
     timestamp_iso = timestamp_iso_now()
@@ -460,38 +449,18 @@ def like(creds: Credentials, target: PostID, timestamp_iso: str | None = None):
     'subject': target.json(),
     'createdAt': timestamp_iso,
   }
-  
-  msg_hdrs = {'Authorization': 'Bearer ' + creds.auth_token}
-  msg_data = {
-    'collection': 'app.bsky.feed.like',
-    'repo': creds.did,
-    'record': record,
-  }
-
-  msg_resp= requests.post(
-    f'{creds.host}/xrpc/com.atproto.repo.createRecord',
-    json=msg_data,
-    headers=msg_hdrs,
-  )
-  try:
-    msg_resp.raise_for_status()
-  except requests.exceptions.HTTPError as http_err:
-    print(
-      http_err.response.text if http_err.response is not None
-      else '[No response]'
-    )
-    raise
-  resp_json = msg_resp.json()
-  return PostID(uri=resp_json['uri'], cid=resp_json['cid'])
+  return _create_record(creds, 'app.bsky.feed.like', record)  
 
 
 def main():
   creds = Credentials.from_jsonfile(sys.argv[1])
-  slides_post = PostID(
-    uri='at://did:plc:mvejzgalfypof3mz3f7kllnu/app.bsky.feed.post/3n4i32upxxz2w',
-    cid='bafyreif7xsrboq7yjm7a2dhp57psogaptgz5wzwqllgi52khmv4yy3la3a',
+  norah = PostBuilder(creds=creds)
+  norah.add_text(
+    "testing after a refactor"
   )
-  print(like(creds, slides_post))
+  doug = norah.post()
+  print(doug)
+  print(like(creds, doug))
 
 
 if __name__ == '__main__':
